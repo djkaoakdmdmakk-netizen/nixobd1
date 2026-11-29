@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>NIXO Admin</title>
+<link rel="manifest" href="/admin/manifest.webmanifest"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#111111"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NIXO Admin">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&display=swap">
+<style>
+:root{--bg:#f4f3f9;--c:#fff;--t:#17141f;--m:#6b6780;--a:#7c3aed;--b:#ddd9ea}
+@media(prefers-color-scheme:dark){:root{--bg:#0b0b12;--c:#15141f;--t:#f2f0fa;--m:#9a96b0;--b:#2a2840}}
+*{box-sizing:border-box;margin:0}body{font:15px/1.5 "Hind Siliguri",system-ui,sans-serif;background:var(--bg);color:var(--t);padding:12px;padding-bottom:90px}
+.w{max-width:760px;margin:auto}.box{background:var(--c);border:1px solid var(--b);border-radius:14px;padding:14px;margin-bottom:12px}
+nav{display:flex;gap:6px;overflow-x:auto;margin:10px 0;position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:2}
+nav button,.bt{border:1px solid var(--b);background:var(--c);color:var(--t);border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer;white-space:nowrap}
+nav .on,.pri{background:var(--a)!important;color:#fff!important;border-color:var(--a)!important}
+input:not([type=checkbox]):not([type=file]),select,textarea{width:100%;padding:9px;border:1px solid var(--b);border-radius:8px;background:var(--bg);color:var(--t);font:inherit;margin:3px 0 8px}
+label{font-size:13px;color:var(--m);display:block}.c{display:flex;gap:8px;align-items:center;margin:6px 0;color:var(--t)}
+.im img{width:80px;height:80px;object-fit:cover;border-radius:8px}
+.sv{position:fixed;left:0;right:0;bottom:0;padding:12px;background:var(--c);border-top:1px solid var(--b);text-align:center}
+.sv .bt{padding:12px 36px}.dl{color:#dc2626}
+</style></head><body><div class="w">
+<div id="lg" class="box"><img src="/logo.webp" alt="NIXO" width="60" height="78" style="margin-bottom:8px"><h2>NIXO Admin</h2><input id="pw" type="password" placeholder="পাসওয়ার্ড"><button class="bt pri" id="go">লগইন</button><p id="er" class="dl"></p></div>
+<div id="ap" hidden><a href="/" target="_blank" class="bt" style="display:inline-block;margin-top:6px">🌐 সাইট দেখুন</a> <button class="bt" id="ib" style="display:none">📲 অ্যাপ ইনস্টল</button><nav id="nv"></nav><div id="app"></div><div class="sv"><button class="bt pri" id="sv">💾 সেভ করুন</button> <span id="sm"></span></div></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);let T=localStorage.nt||'',D,tab='banner';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const api=(p,o={})=>fetch('/api/'+p,{...o,headers:{authorization:'Bearer '+T,...(o.headers||{})}}).then(r=>{if(r.status==401&&p!='login'){$('#ap').hidden=true;$('#lg').hidden=false;throw 0}return r.json()});
+const TABS={banner:'🎉 ব্যানার ও সেটিংস',products:'🛍 পণ্য',coupons:'🏷 কুপন',zones:'🚚 ডেলিভারি',proofs:'📸 প্রমাণ',reviews:'⭐ রিভিউ'};
+const S={
+ banner:[['on','ব্যানার চালু','check'],['text','ব্যানারের লেখা'],['secs','কত সেকেন্ড দেখাবে (০ = সবসময় থাকবে)','number'],['link','লিংক (ঐচ্ছিক)']],
+ products:[['name','নাম'],['price','মূল্য','number'],['old','আগের মূল্য (কাটা দাম)','number'],['img','ছবি','img'],['desc','বিবরণ','area'],['stock','স্টকে আছে','check']],
+ coupons:[['code','কুপন কোড'],['type','ধরন','sel:pct|flat'],['val','পরিমাণ (% বা ৳)','number'],['min','ন্যূনতম অর্ডার','number'],['on','চালু','check']],
+ zones:[['n','এলাকা'],['c','চার্জ','number']],
+ proofs:[['img','স্ক্রিনশট','img'],['text','বিবরণ'],['link','ফেসবুক/মেসেঞ্জার লিংক']],
+ reviews:[['name','নাম'],['rating','রেটিং (১-৫)','number'],['text','রিভিউ','area'],['ok','প্রকাশিত (অনুমোদন)','check']]};
+const NEW={products:()=>({id:'p'+Date.now(),name:'',price:0,old:0,img:'',desc:'',stock:true}),coupons:()=>({code:'',type:'pct',val:10,min:0,on:true}),zones:()=>({n:'',c:0}),proofs:()=>({img:'',text:'',link:''}),reviews:()=>({name:'',rating:5,text:'',ok:true})};
+const fld=(path,[k,l,t],v)=>{const p=path+'.'+k;
+ if(t=='check')return `<label class="c"><input type="checkbox" data-p="${p}" ${v?'checked':''}> ${l}</label>`;
+ if(t=='area')return `<label>${l}<textarea rows="3" data-p="${p}">${esc(v)}</textarea></label>`;
+ if(t=='img')return `<label>${l}</label><div class="im">${v?`<img src="${esc(v)}">`:''}<input data-p="${p}" value="${esc(v)}" placeholder="ছবির লিংক বা আপলোড করুন"><input type="file" accept="image/*" data-up="${p}"></div>`;
+ if(t&&t.startsWith('sel'))return `<label>${l}<select data-p="${p}">${t.slice(4).split('|').map(o=>`<option ${o==v?'selected':''}>${o}</option>`).join('')}</select></label>`;
+ return `<label>${l}<input ${t=='number'?'type="number"':''} data-p="${p}" value="${esc(v)}"></label>`};
+function render(){
+ $('#nv').innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-t="${k}" class="${k==tab?'on':''}">${v}</button>`).join('');
+ let h='';
+ if(tab=='banner')h=`<div class="box">${S.banner.map(f=>fld('banner',f,D.banner[f[0]])).join('')}</div><div class="box">${fld('',['wa','হোয়াটসঅ্যাপ নাম্বার (৮৮০ সহ)'],D.wa).replace('data-p=".wa"','data-p="wa"')}${fld('',['bkash','বিকাশ নাম্বার'],D.bkash).replace('data-p=".bkash"','data-p="bkash"')}</div>`;
+ else h=D[tab].map((it,i)=>`<div class="box">${S[tab].map(f=>fld(tab+'.'+i,f,it[f[0]])).join('')}<button class="bt dl" data-d="${tab}.${i}">🗑 মুছুন</button></div>`).join('')+`<button class="bt pri" data-a="${tab}">+ নতুন যোগ করুন</button>`;
+ if(tab=='reviews')h='<p style="color:var(--m)">নতুন রিভিউ “প্রকাশিত” টিক না দিলে সাইটে দেখাবে না।</p>'+h;
+ $('#app').innerHTML=h}
+const setp=(p,v)=>{const a=p.split('.');let o=D;a.slice(0,-1).forEach(k=>o=o[k]);o[a.at(-1)]=v};
+document.addEventListener('input',e=>{const p=e.target.dataset.p;if(p)setp(p,e.target.type=='checkbox'?e.target.checked:e.target.type=='number'?+e.target.value:e.target.value)});
+document.addEventListener('change',async e=>{const p=e.target.dataset.up;if(!p||!e.target.files[0])return;
+ const bm=await createImageBitmap(e.target.files[0]),r=Math.min(1,900/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=bm.width*r;c.height=bm.height*r;c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+ const bl=await new Promise(f=>c.toBlob(f,'image/webp',.8));$('#sm').textContent='আপলোড হচ্ছে…';
+ const j=await api('upload',{method:'POST',body:bl,headers:{'content-type':'image/webp'}});$('#sm').textContent=j.error||'ছবি যুক্ত ✓';if(j.url){setp(p,j.url);render()}});
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.t){tab=d.t;render()}
+ if(d.a){D[d.a].unshift(NEW[d.a]());render()}
+ if(d.d&&confirm('মুছে ফেলবেন?')){const[k,i]=d.d.split('.');D[k].splice(i,1);render()}});
+$('#sv').onclick=async()=>{$('#sm').textContent='সেভ হচ্ছে…';const j=await api('save',{method:'POST',body:JSON.stringify(D)});$('#sm').textContent=j.ok?(j.purged?'✅ সেভ হয়েছে, সাইটে লাইভ':'✅ সেভ হয়েছে (সাইটে ১-২ মিনিটে দেখাবে)'):'ত্রুটি'};
+async function init(){try{D=await api('admin');D.banner||={};$('#lg').hidden=true;$('#ap').hidden=false;render()}catch{}}
+$('#go').onclick=async()=>{const j=await api('login',{method:'POST',body:JSON.stringify({p:$('#pw').value})});if(j.token){T=localStorage.nt=j.token;init()}else $('#er').textContent=j.error||'ত্রুটি'};
+if(T)init();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js');
+let ip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('#ib').style.display='inline-block'});
+$('#ib').onclick=async()=>{ip.prompt();await ip.userChoice;$('#ib').style.display='none'};
+</script></body></html>
